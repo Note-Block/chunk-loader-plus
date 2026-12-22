@@ -46,9 +46,13 @@ public class ChunkLoaderPlus extends JavaPlugin {
     private boolean itemEnabled = true;
     private boolean armorEnabled = true;
     private boolean armorPersist = true;
+    private boolean armorCleanupEnabled = true;
+    private long armorCleanupGraceMillis = 60_000L;
     private int itemRadius = 1;
+    private long initialScanDelayTicks = 200L;
     private long scanIntervalTicks = 100L;
     private long cleanupIntervalTicks = 20L;
+    private String itemEvictPolicy = "random";
     private boolean verbose = false;
 
     private File armorFile;
@@ -60,8 +64,8 @@ public class ChunkLoaderPlus extends JavaPlugin {
         saveDefaultConfig();
         loadConfig();
         loadArmorChunks();
-        // 首次扫描延迟 200 tick(10秒), 给世界/区块加载留时间, 之后每 scanIntervalTicks
-        Bukkit.getScheduler().runTaskTimer(this, this::scan, Math.max(200L, scanIntervalTicks), scanIntervalTicks);
+        // 首次扫描延迟可配置，默认 200 tick（10 秒），给世界/区块加载留时间
+        Bukkit.getScheduler().runTaskTimer(this, this::scan, Math.max(0L, initialScanDelayTicks), scanIntervalTicks);
         Bukkit.getScheduler().runTaskTimer(this, this::cleanup, cleanupIntervalTicks, cleanupIntervalTicks);
         getLogger().info("ChunkLoaderPlus 已启用 (物品上限 " + maxChunks
                 + " 区块, 超时 " + (timeoutMillis / 1000) + "s, 盔甲架区块 "
@@ -93,9 +97,20 @@ public class ChunkLoaderPlus extends JavaPlugin {
         itemEnabled = getConfig().getBoolean("item.enabled", true);
         armorEnabled = getConfig().getBoolean("armor-stand.enabled", true);
         armorPersist = getConfig().getBoolean("armor-stand.persist", true);
+        armorCleanupEnabled = getConfig().getBoolean("armor-stand.cleanup-enabled", true);
+        armorCleanupGraceMillis = Math.max(0L, getConfig().getLong("armor-stand.cleanup-grace-seconds", 60L) * 1000L);
         itemRadius = Math.max(0, Math.min(3, getConfig().getInt("item.radius", 1)));
+        initialScanDelayTicks = Math.max(0L, getConfig().getLong("initial-scan-delay-ticks", 200L));
         scanIntervalTicks = Math.max(20L, getConfig().getLong("scan-interval-ticks", 100));
         cleanupIntervalTicks = Math.max(20L, getConfig().getLong("cleanup-interval-ticks", 20));
+        itemEvictPolicy = getConfig().getString("item.evict-policy", "random");
+        if (itemEvictPolicy == null) {
+            itemEvictPolicy = "random";
+        }
+        itemEvictPolicy = itemEvictPolicy.trim().toLowerCase(Locale.ROOT);
+        if (!"oldest".equals(itemEvictPolicy) && !"random".equals(itemEvictPolicy)) {
+            itemEvictPolicy = "random";
+        }
         verbose = getConfig().getBoolean("verbose", false);
     }
 
@@ -175,7 +190,7 @@ public class ChunkLoaderPlus extends JavaPlugin {
                 }
             }
         }
-        if (!armorEnabled || !armorPersist) return;
+        if (!armorEnabled || !armorPersist || !armorCleanupEnabled) return;
         // 清理: 已加载但已无盔甲架的区块; 未加载的区块保留记录(无法确认)
         List<String> removed = new ArrayList<>();
         for (String key : new ArrayList<>(armorChunks)) {
@@ -188,8 +203,8 @@ public class ChunkLoaderPlus extends JavaPlugin {
             World w = Bukkit.getWorld(p[0]);
             if (w == null) continue;
             Long addedAt = armorChunkAddedAt.get(key);
-            if (addedAt != null && System.currentTimeMillis() - addedAt < 60_000L) {
-                continue; // 刚加入/刚启动, 给 60 秒保护期
+            if (addedAt != null && System.currentTimeMillis() - addedAt < armorCleanupGraceMillis) {
+                continue; // 刚加入/刚启动，给配置的保护期
             }
             try {
                 int cx = Integer.parseInt(p[1]);
@@ -235,7 +250,7 @@ public class ChunkLoaderPlus extends JavaPlugin {
             return;
         }
         if (itemChunks.size() >= maxChunks) {
-            evictRandomItemChunk();
+            evictItemChunk();
             if (itemChunks.size() >= maxChunks) {
                 return;
             }
@@ -244,15 +259,28 @@ public class ChunkLoaderPlus extends JavaPlugin {
         itemChunks.put(key, now);
     }
 
-    private void evictRandomItemChunk() {
-        List<String> keys = new ArrayList<>(itemChunks.keySet());
-        if (keys.isEmpty()) return;
-        String victim = keys.get(ThreadLocalRandom.current().nextInt(keys.size()));
+    private void evictItemChunk() {
+        if (itemChunks.isEmpty()) return;
+        String victim;
+        if ("oldest".equals(itemEvictPolicy)) {
+            victim = null;
+            long oldest = Long.MAX_VALUE;
+            for (Map.Entry<String, Long> entry : itemChunks.entrySet()) {
+                if (entry.getValue() < oldest) {
+                    oldest = entry.getValue();
+                    victim = entry.getKey();
+                }
+            }
+            if (victim == null) return;
+        } else {
+            List<String> keys = new ArrayList<>(itemChunks.keySet());
+            victim = keys.get(ThreadLocalRandom.current().nextInt(keys.size()));
+        }
         itemChunks.remove(victim);
         removeTicket(victim);
         evictedTotal++;
         if (verbose) {
-            getLogger().info("上限已满, 随机卸载: " + victim + " - chunk limit reached, unloading");
+            getLogger().info("上限已满，按策略(" + itemEvictPolicy + ")卸载: " + victim + " - chunk limit reached, unloading");
         }
     }
 

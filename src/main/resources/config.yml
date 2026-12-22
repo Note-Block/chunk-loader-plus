@@ -19,6 +19,11 @@ item:
   # 1 = 3×3 (物品所在 + 周围 8 个)  ← 你要的
   # 2 = 5×5, 3 = 7×7
 
+  evict-policy: random
+  # 物品区块达到 max-chunks 时的腾位置策略:
+  # random = 随机卸载一个物品区块 (默认)
+  # oldest = 卸载最久没有更新的物品区块
+
 armor-stand:
   enabled: true
   # 是否让盔甲架加载区块; 格式: true/false; 默认 true
@@ -27,6 +32,14 @@ armor-stand:
   # 是否永久(重启后恢复); 格式: true/false; 默认 true
   # true = 记录的盔甲架位置重启后仍常加载
   # 盔甲架被破坏后自动删除记录
+
+  cleanup-enabled: true
+  # 是否自动清理已加载但已经没有盔甲架的区块记录
+  # false = 保留记录，不自动移除
+
+  cleanup-grace-seconds: 60
+  # 盔甲架区块加入/插件启动后的保护期(秒)，期间不自动清理
+  # 防止启动时区块尚未加载导致误删记录
 
 ticket-timeout-seconds: 10
 # 物品区块多久没有更新就卸载(秒); 格式: 整数; 默认 10
@@ -41,6 +54,10 @@ max-chunks: 512
 scan-interval-ticks: 100
 # 扫描间隔(tick); 格式: 整数(最小 20); 默认 100 = 5 秒
 # 越小越灵敏但越吃 CPU
+
+initial-scan-delay-ticks: 200
+# 插件启动后首次扫描的延迟(tick); 默认 200 = 10 秒
+# 给世界和区块加载留时间；0 = 下一 tick 就开始扫描
 
 cleanup-interval-ticks: 20
 # 过期清理间隔(tick); 格式: 整数(最小 20); 默认 20 = 1 秒
