@@ -24,8 +24,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * ChunkLoaderPlus - 让盔甲架和掉落物加载区块
- *
- * 盔甲架: 所在 1 个区块, 永久(重启恢复), 不参与 max-chunks 上限
+ * 盔甲架: 所在 1 个区块, 永久, 不参与 max-chunks 上限
  * 物品:   (2*radius+1)^2 个区块, 默认 3×3; 超过 ticket-timeout-seconds 无更新则卸载
  * 上限:   物品区块达到 max-chunks 时, 随机卸载一个物品区块给新区块腾位置
  *         玩家自己加载的区块不归本插件管, 不参与上限
@@ -34,11 +33,11 @@ public class ChunkLoaderPlus extends JavaPlugin {
 
     private static final String SEP = ":";
 
-    /** 物品区块: key -> 最后看到时间 */
+    /** 物品区块 */
     private final Map<String, Long> itemChunks = new ConcurrentHashMap<>();
-    /** 盔甲架区块(永久): key */
+    /** 盔甲架永久区块: key */
     private final Set<String> armorChunks = ConcurrentHashMap.newKeySet();
-    /** 盔甲架区块加入时间: key -> 时间(启动保护, 30秒内不清理) */
+    /** 盔甲架区块加入时间: key -> 时间 */
     private final Map<String, Long> armorChunkAddedAt = new ConcurrentHashMap<>();
 
     private int maxChunks = 512;
@@ -64,7 +63,7 @@ public class ChunkLoaderPlus extends JavaPlugin {
         saveDefaultConfig();
         loadConfig();
         loadArmorChunks();
-        // 首次扫描延迟可配置，默认 200 tick（10 秒），给世界/区块加载留时间
+        // 首次扫描延迟可配置，默认 200 tick
         Bukkit.getScheduler().runTaskTimer(this, this::scan, Math.max(0L, initialScanDelayTicks), scanIntervalTicks);
         Bukkit.getScheduler().runTaskTimer(this, this::cleanup, cleanupIntervalTicks, cleanupIntervalTicks);
         getLogger().info("ChunkLoaderPlus 已启用 (物品上限 " + maxChunks
@@ -80,16 +79,15 @@ public class ChunkLoaderPlus extends JavaPlugin {
         for (String key : new ArrayList<>(armorChunks)) {
             removeTicket(key);
         }
-        // 必须先保存再清空, 否则会把记录写成空文件
+        
         saveArmorChunks();
         itemChunks.clear();
         armorChunks.clear();
         getLogger().info("ChunkLoaderPlus 已关闭" + " - disabled");
     }
 
-    // ------------------------------------------------------------------
-    // 配置 / 数据
-    // ------------------------------------------------------------------
+
+    // 配置
     private void loadConfig() {
         reloadConfig();
         maxChunks = Math.max(9, getConfig().getInt("max-chunks", 512));
@@ -158,9 +156,7 @@ public class ChunkLoaderPlus extends JavaPlugin {
         }
     }
 
-    // ------------------------------------------------------------------
     // 扫描
-    // ------------------------------------------------------------------
     private void scan() {
         if (!itemEnabled && !armorEnabled) return;
         long now = System.currentTimeMillis();
@@ -191,7 +187,6 @@ public class ChunkLoaderPlus extends JavaPlugin {
             }
         }
         if (!armorEnabled || !armorPersist || !armorCleanupEnabled) return;
-        // 清理: 已加载但已无盔甲架的区块; 未加载的区块保留记录(无法确认)
         List<String> removed = new ArrayList<>();
         for (String key : new ArrayList<>(armorChunks)) {
             if (seenStandChunks.contains(key)) continue;
@@ -204,13 +199,13 @@ public class ChunkLoaderPlus extends JavaPlugin {
             if (w == null) continue;
             Long addedAt = armorChunkAddedAt.get(key);
             if (addedAt != null && System.currentTimeMillis() - addedAt < armorCleanupGraceMillis) {
-                continue; // 刚加入/刚启动，给配置的保护期
+                continue; 
             }
             try {
                 int cx = Integer.parseInt(p[1]);
                 int cz = Integer.parseInt(p[2]);
                 if (!w.isChunkLoaded(cx, cz)) {
-                    continue; // 区块未加载, 无法确认, 保留
+                    continue;
                 }
                 removed.add(key);
             } catch (NumberFormatException ignored) {
@@ -236,13 +231,11 @@ public class ChunkLoaderPlus extends JavaPlugin {
         }
     }
 
-    // ------------------------------------------------------------------
     // ticket 管理
-    // ------------------------------------------------------------------
     private void addItemChunk(World world, int cx, int cz, long now) {
         String key = chunkKey(world, cx, cz);
         if (armorChunks.contains(key)) {
-            return; // 盔甲架区块已永久加载
+            return;
         }
         Long last = itemChunks.get(key);
         if (last != null) {
@@ -387,7 +380,6 @@ public class ChunkLoaderPlus extends JavaPlugin {
     }
 
     private void sendStatus(CommandSender sender) {
-        sender.sendMessage("§6===== ChunkLoaderPlus =====");
         sender.sendMessage("§7物品区块: §f" + itemChunks.size() + " §7/ §f" + maxChunks);
         sender.sendMessage("§7盔甲架区块: §f" + armorChunks.size() + " §7(不占上限)");
         sender.sendMessage("§7超时: §f" + (timeoutMillis / 1000) + "s");

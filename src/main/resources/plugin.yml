@@ -2,7 +2,7 @@ name: ChunkLoaderPlus
 version: 1.1.0
 main: org.noteblock.chunkloaderplus.ChunkLoaderPlus
 api-version: '1.21'
-description: 盔甲架/掉落物加载区块（物品 3x3，上限 512，超时跟 Paper）
+description: 盔甲架/掉落物加载区块
 author: NoteBlock
 commands:
   chunkloaderplus:
