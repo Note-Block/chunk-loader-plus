@@ -1,0 +1,16 @@
+name: ChunkLoaderPlus
+version: 1.0.0
+main: org.noteblock.chunkloaderplus.ChunkLoaderPlus
+api-version: '1.21'
+description: 盔甲架/掉落物加载区块（物品 3x3，上限 512，超时跟 Paper）
+author: NoteBlock
+commands:
+  chunkloaderplus:
+    description: 区块加载管理
+    usage: /chunkloaderplus <status|reload|limit|armorstand>
+    aliases: [clp, chunkloader]
+    permission: chunkloaderplus.admin
+permissions:
+  chunkloaderplus.admin:
+    description: 管理区块加载
+    default: op
