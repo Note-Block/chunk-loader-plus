@@ -1,19 +1,18 @@
 # ChunkLoaderPlus
 
-> Paper/Purpur 1.21.11 插件 · 仓库 `chunk-loader-plus` · 版本 `1.1.0`
+> Paper/Purpur 1.21.11 插件  `1.1.0`
 
 ## 简介
 
-让掉落物和盔甲架加载区块，并限制掉落物加载区块的数量。所有开关和可调数值都在 `config.yml` 中，并使用中文注释。
+让掉落物和盔甲架加载区块，并限制掉落物加载区块的数量。
 
 ## 功能
 
 - 掉落物默认加载 3×3 区块，半径可配置为 0–3；物品区块上限默认 512。
 - 玩家自己加载的区块不计入本插件上限。
-- 盔甲架加载的区块可跨重启保留；可配置是否自动清理已无盔甲架的区块记录及启动保护期。
-- 物品区块超时卸载时间与 Paper 的 10 秒延迟设置保持一致。
-- 达到上限时可按 `random`（随机）或 `oldest`（最久未更新）策略卸载一个物品区块。
-- 支持首次扫描延迟、扫描间隔、清理间隔、日志详细程度等配置。
+- 盔甲架加载的区块可跨重启保留。
+- 物品区块超时卸载时间。
+- 达到上限时可按 `random`或 `oldest`策略卸载一个物品区块。
 
 ## 命令
 
@@ -34,8 +33,6 @@
 
 ## 配置
 
-默认配置见 [`src/main/resources/config.yml`](src/main/resources/config.yml)，所有注释均为中文。首次启动后在 `plugins/ChunkLoaderPlus/config.yml` 生成。
-
 主要配置段：
 
 - `enabled`：总开关。
@@ -51,8 +48,8 @@
 ### 环境要求
 
 - JDK 21
-- Paper API 1.21.11（`paper-api-1.21.11-R0.1-SNAPSHOT.jar`）
-- Paper API 的传递依赖（Adventure 4.26.1、Gson 2.13.2 等）；通过 `-LibsDir` 指定所在目录
+- Paper API 1.21.11
+- Paper API 的传递依赖；通过 `-LibsDir` 指定所在目录
 
 ### 编译
 
@@ -68,7 +65,7 @@ pwsh ./build.ps1 `
 说明：
 
 - 如果 JDK 21 的 `javac` 已在 `PATH` 中，可以省略 `-JdkHome`。
-- `-LibsDir` 会加入目录下所有 `.jar`，其中需要包含 Paper API 的传递依赖（Adventure、Gson、bungeecord-chat 等）。
+- `-LibsDir` 会加入目录下所有 `.jar`，其中需要包含 Paper API 的传递依赖。
 - 产物：`dist/ChunkLoaderPlus.jar`；仓库中已包含由当前源码构建的产物。
 
 ## 源码结构
